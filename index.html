@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HalluciText: Mitigating Text Hallucinations in Diffusion-Based Image Restoration</title>
+  <meta name="description" content="HalluciText is a training-free framework that mitigates text hallucinations in diffusion-based image restoration. NeurIPS 2026.">
+  <meta property="og:title" content="HalluciText (NeurIPS 2026)">
+  <meta property="og:description" content="Mitigating Text Hallucinations in Diffusion-Based Image Restoration">
+  <meta property="og:image" content="https://samsunglabs.github.io/HalluciText/static/images/teaser.jpg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Noto+Sans:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/jpswalsh/academicons@1/css/academicons.min.css">
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="container">
+    <h1 class="title">HalluciText: Mitigating Text Hallucinations <br>in Diffusion-Based Image Restoration</h1>
+    <p class="venue">NeurIPS 2026</p>
+
+    <div class="authors">
+      <span>Zhiming Hu<sup>1*</sup></span>
+      <span>Angela Ye<sup>1*</sup></span>
+      <span>Ran Zhang<sup>1*</sup></span>
+      <span>Tristan Ty Aumentado-Armstrong<sup>1</sup></span>
+      <span>Samrudhdhi B. Rangrej<sup>1</sup></span>
+      <span>Faraz Ali<sup>1</sup></span>
+      <span>Dong Huo<sup>1</sup></span>
+      <span>Konstantinos Derpanis<sup>1,2,3,4</sup></span>
+      <span>Alex Levinshtein<sup>1&dagger;</sup></span>
+      <span>Iqbal Mohomed<sup>1&dagger;</sup></span>
+    </div>
+    <div class="affiliations">
+      <span><sup>1</sup>AIC-Toronto, Samsung Electronics</span>
+      <span><sup>2</sup>University of Toronto</span>
+      <span><sup>3</sup>Vector Institute</span>
+      <span><sup>4</sup>York University</span>
+    </div>
+    <p class="notes"><sup>*</sup>Equal contribution &nbsp;&nbsp; <sup>&dagger;</sup>Equal advising</p>
+
+    <div class="links">
+      <a class="button" href="https://neurips.cc/virtual/2026/loc/paris/poster/155031"><i class="fas fa-file-pdf"></i> Paper</a>
+      <span class="button disabled" title="Coming soon"><i class="ai ai-arxiv"></i> arXiv (soon)</span>
+      <a class="button" href="https://github.com/SamsungLabs/HalluciText"><i class="fab fa-github"></i> Code</a>
+    </div>
+  </div>
+</header>
+
+<section class="section">
+  <div class="container">
+    <img class="figure" src="static/images/teaser.jpg" alt="Comparison of HalluciText and UniT on text crops">
+    <p class="caption">Comparing our HalluciText and UniT. Our method faithfully restores all forms of text hallucination, accurately recovering partially (&ldquo;Mascarello&rdquo;) or entirely (&ldquo;IVECO&rdquo;) corrupted text when low-resolution evidence is sufficient, while withholding erroneous generation where evidence is weak (&ldquo;MAIRIE&rdquo;). This selective approach yields superior restoration quality and fidelity, all without compromising high-resolution detail in background regions, as seen in the brick textures.</p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="container narrow">
+    <h2>Abstract</h2>
+    <p>Diffusion-based image restoration models produce visually compelling results but systematically hallucinate text, generating characters that appear sharp and legible yet are factually incorrect. As text fidelity emerges as a key requirement for real-world image restoration, this failure mode poses a fundamental barrier to wide deployments of diffusion-based models: a model that replaces degraded-but-faithful text with sharp-but-wrong text misleads users and erodes trust. Recent text-aware models mitigate this by feeding text extracted from intermediate outputs or low-resolution (LR) images into the prompt, but they provide no mechanism to detect or correct the hallucinations that still commonly arise. In this work, we present a systematic study on how to improve text restoration during denoising, demonstrating that standard global conditioning alone is inadequate and that optical character recognition (OCR) confidence scores reliably predict word-level correctness. Grounded in these findings, we propose HalluciText, a training-free framework consisting of two complementary interventions: (i) Confidence-Weighted Classifier-Free Guidance (CW-CFG), which concentrates guidance energy on text regions weighted by OCR confidence to improve text recall; and (ii) VLM-Guided Test-Time Guidance (V-TTG), which leverages a vision-language model (VLM) to identify hallucinated regions and corrects them towards a faithful reference, improving text precision. Both operate solely on the noise prediction or latent representation, making them agnostic to the diffusion backbone and text spotting model. We demonstrate the effectiveness of HalluciText on state-of-the-art (SOTA) text-aware models, achieving up to 4.42 points of improvement in end-to-end text recognition F1 on several datasets without degrading image quality.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2>Analysis</h2>
+    <h3>Text conditioning alone cannot eliminate hallucinations</h3>
+    <img class="figure" src="static/images/fig_motivation_cwcfg.png" alt="Motivation for CW-CFG: prompt sources, CFG tradeoff and confidence vs. correctness">
+    <p class="caption"><b>Motivation for CW-CFG.</b> (a) Though stronger VLMs with UniT consistently improve results, even using ground-truth (GT) text remains suboptimal. (b) Low global guidance under-recovers text, but increasing it degrades image fidelity. However, a simple non-uniform CFG (high on text and low elsewhere) achieves a superior tradeoff. (c) Text instances with higher word-level OCR confidence are more likely to match the GT, naturally suggesting confidence-weighted guidance.</p>
+
+    <h3>Residual hallucinations motivate test-time correction</h3>
+    <img class="figure" src="static/images/fig_motivation_vttg.png" alt="Spatial guidance leaves residual errors and high-confidence hallucinations">
+    <p class="caption"><b>Spatial guidance enhances text recovery but leaves committed hallucinations.</b> (a) Utilizing Text-Background (TB) CFG with UniT causes a slight drop in precision, regardless of prompt origin, indicating hallucinated text generation. (b) Generated text errors (with TB CFG and Qwen3-VL-8B prompts) decline as confidence increases, yet a significant number of <i>high-confidence</i> hallucinations remain, motivating a mechanism to explicitly locate and rectify them during denoising.</p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="container">
+    <h2>Method</h2>
+    <img class="figure" src="static/images/method.jpg" alt="Overview of HalluciText with CW-CFG and V-TTG">
+    <p class="caption">Overview of our HalluciText. CW-CFG (<span class="green">green</span>) modulates the CFG delta with a spatially varying, confidence-weighted guidance map. V-TTG (<span class="blue">blue</span>) intervenes later: it decodes the current prediction, queries a VLM to identify hallucinations, and applies gradient-based correction toward a faithful SwinIR reference. The two mechanisms address orthogonal failure modes.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2>Quantitative Results</h2>
+    <p class="lead">On Real-Text, applying HalluciText to UniT raises OCR-F1 from 53.74 to 57.11, while on SA-Text-Test, OCR-F1 improves 3.53 points. Applied to TeReDiff, HalluciText delivers even larger absolute gains: +4.42 OCR-F1 on Real-Text (48.30 &rarr; 52.72) and +3.64 on SA-Text-Test (26.58 &rarr; 30.22).</p>
+
+    <h3>Real-Text</h3>
+    <img class="figure table-img" src="static/images/tab_realtext.png" alt="Table 1: SR results on Real-Text">
+    <p class="caption"><b>SR results on Real-Text dataset.</b> We evaluate on FR-IQA, NR-IQA, and end-to-end text recognition metrics, including recognition precision (OCR-P), recognition recall (OCR-R) and recognition F1 (OCR-F1). We divide results into base SR models and our adapted models, as denoted by HalluciText (ours). Our method improves recognition performance while maintaining similar perceptual quality. &dagger; denotes replacing UniT&rsquo;s TSM with PaddleOCR.</p>
+
+    <h3>SA-Text-Test</h3>
+    <img class="figure table-img" src="static/images/tab_satext.png" alt="Table 2: SR results on SA-Text-Test">
+    <p class="caption"><b>SR results on SA-Text-Test.</b> Our method improves recognition performance while maintaining perceptual quality. Inputs are under level-2 degradation.</p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="container">
+    <h2>Qualitative Results</h2>
+    <img class="figure" src="static/images/qual_realtext_1.jpg" alt="Qualitative comparison on Real-Text, first example">
+    <img class="figure" src="static/images/qual_realtext_2.jpg" alt="Qualitative comparison on Real-Text, second example">
+    <p class="caption">Qualitative comparisons on real-world images from Real-Text. Our HalluciText approach (based on UniT) consistently recovers high-fidelity text, compared to its hallucination-prone counterparts.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container">
+    <h2>Ablation Study</h2>
+    <img class="figure table-img" src="static/images/tab_ablation.png" alt="Table 5: Ablation studies">
+    <p class="caption"><b>Ablation studies.</b> We investigate the impact of different components in our design; while each module provides gains, their integration is crucial for achieving optimal performance. TB CFG and STCFG-style are binary guidance maps that replace the confidence-weighted map of CW-CFG.</p>
+  </div>
+</section>
+
+<section class="section alt">
+  <div class="container narrow">
+    <h2>BibTeX</h2>
+<pre><code>@inproceedings{hu2026hallucitext,
+  title={HalluciText: Mitigating Text Hallucinations in Diffusion-Based Image Restoration},
+  author={Hu, Zhiming and Ye, Angela and Zhang, Ran and Aumentado-Armstrong, Tristan Ty and Rangrej, Samrudhdhi B. and Ali, Faraz and Huo, Dong and Derpanis, Konstantinos and Levinshtein, Alex and Mohomed, Iqbal},
+  booktitle={Advances in Neural Information Processing Systems},
+  year={2026}
+}</code></pre>
+  </div>
+</section>
+
+<footer>
+  <div class="container">
+    <p>This page is licensed under a <a href="https://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 License</a>.</p>
+  </div>
+</footer>
+
+</body>
+</html>
